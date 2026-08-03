@@ -9,9 +9,9 @@ st.set_page_config(
 )
 
 st.title("⚾ Front-Office Trade Evaluator")
-st.caption("Standardized Surplus Asset Equity & Salary Dump Engine")
+st.caption("Standardized Surplus Asset Equity & Trade Engine")
 
-# 2. Load Dataset
+# 2. Load Dataset safely
 @st.cache_data
 def load_data():
     df = pd.read_csv("Full_MLB_and_MiLB_System_Valuations.csv")
@@ -23,11 +23,13 @@ except FileNotFoundError:
     st.error("Error: Could not find 'Full_MLB_and_MiLB_System_Valuations.csv'. Make sure the CSV file is uploaded to GitHub.")
     st.stop()
 
-# 3. Handle Salary Columns & Display Labels
+# 3. Detect available columns safely
 has_salary = 'Salary' in df.columns
+has_gross = 'Gross_Market_Value' in df.columns
+has_age = 'Age' in df.columns
 
-# Generate dropdown labels with Gross Value, Salary, and Net Asset Value
-if has_salary:
+# Generate dropdown labels dynamically based on existing columns
+if has_gross and has_salary:
     df['Label'] = (
         df['Name'] + " (" + df['Position'] + ") | Gross: $" + 
         df['Gross_Market_Value'].map('{:,.0f}'.format) + 
@@ -57,13 +59,19 @@ if team_a == team_b:
 roster_a = df[df['Parent_MLB_Org'] == team_a].sort_values(by='Net_Trade_Asset_Value', ascending=False)
 roster_b = df[df['Parent_MLB_Org'] == team_b].sort_values(by='Net_Trade_Asset_Value', ascending=False)
 
+# Build display_cols ONLY using columns that exist in the CSV
+display_cols = ['Name', 'Position']
+if has_age: display_cols.append('Age')
+if has_gross: display_cols.append('Gross_Market_Value')
+if has_salary: display_cols.append('Salary')
+if 'Level' in df.columns: display_cols.append('Level')
+display_cols.append('Net_Trade_Asset_Value')
+
+# Ensure we only request columns that exist in the dataframe
+display_cols = [col for col in display_cols if col in df.columns]
+
 # 5. UI Layout: Two Trade Sides
 col1, col2 = st.columns(2)
-
-display_cols = ['Name', 'Position', 'Age']
-if 'Gross_Market_Value' in df.columns: display_cols.append('Gross_Market_Value')
-if 'Salary' in df.columns: display_cols.append('Salary')
-display_cols.append('Net_Trade_Asset_Value')
 
 with col1:
     st.subheader(f"🏛️ {team_a} Assets Sent")
