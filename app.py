@@ -33,13 +33,14 @@ SCARCITY_INDEX = {
 
 @st.cache_data
 def load_data():
-    return pd.read_csv("Full_MLB_and_MiLB_System_Valuations.csv")
-
-try:
-    df = load_data()
-except FileNotFoundError:
-    st.error("Error: Could not locate 'Full_MLB_and_MiLB_System_Valuations.csv'. Please upload dataset.")
-    st.stop()
+    try:
+        # read_csv with error handling for malformed rows/HTML text
+        df = pd.read_csv("Full_MLB_and_MiLB_System_Valuations.csv", on_bad_lines='skip')
+        return df
+    except Exception as e:
+        st.error(f"Error loading CSV file: {e}")
+        st.info("The CSV file on GitHub appears to contain invalid text or HTML formatting.")
+        st.stop()
 
 # Fallback Data Engineering
 if 'Salary' not in df.columns: df['Salary'] = 770000
